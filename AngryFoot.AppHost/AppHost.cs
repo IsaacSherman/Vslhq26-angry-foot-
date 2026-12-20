@@ -10,7 +10,7 @@ var azureOpenAiDeployment = builder.Configuration["AzureOpenAI:ChatDeployment"]
     ?? builder.Configuration["AzureOpenAI:Model"];
 var azureOpenAiEmbeddingDeployment = builder.Configuration["AzureOpenAI:EmbeddingDeployment"];
 
-var apiService = builder.AddProject<Projects.AngryFoot_ApiService>("apiservice")
+var apiService = builder.AddDotnetProject("apiservice", "../AngryFoot.ApiService/AngryFoot.ApiService.csproj")
     .WithHttpHealthCheck("/health");
 
 if (!string.IsNullOrWhiteSpace(azureOpenAiEndpoint))
@@ -74,7 +74,7 @@ if (builder.Configuration.GetValue("Markitdown:Enabled", true))
         .WaitFor(markitdown);
 }
 
-builder.AddProject<Projects.AngryFoot_Web>("webfrontend")
+builder.AddDotnetProject("webfrontend", "../AngryFoot.Web/AngryFoot.Web.csproj")
     .WithExternalHttpEndpoints()
     .WithHttpHealthCheck("/health")
     .WithReference(apiService)

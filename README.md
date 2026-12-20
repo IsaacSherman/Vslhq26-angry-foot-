@@ -64,7 +64,7 @@ There is a second entry point for when there is no posting at all: `GenerateGene
 
 ### Prerequisites
 
-- **.NET 11 SDK** (the repo builds with the 11.0.1xx SDK; Aspire 17.0 is pulled in via the AppHost project SDK — no separate workload install needed)
+- **.NET 11 SDK** (the repo builds with the 11.0.1xx SDK; Aspire 17.0 comes from NuGet packages, and the build fetches the matching Aspire CLI if it is not installed — no separate workload install needed)
 - **Docker** (running). The AppHost automatically starts a Qdrant container (`qdrant/qdrant:latest`) on `dotnet run` for semantic bullet retrieval. It also starts a markitdown container (`mcp/markitdown`) for reading uploaded PDF/DOCX resumes. Without Docker running, set `Qdrant:Enabled=false` and `Markitdown:Enabled=false` (see Configuration) — the app then runs exactly as before, with keyword-overlap ranking and paste-only resume import.
 - **Azure OpenAI resource with a chat deployment** (optional). Without it the app runs entirely on heuristic fallbacks; with it you get full AI enrichment, evidence review, and generation. You will need three values: the resource endpoint URL (`https://<resource>.openai.azure.com`), an API key, and the chat deployment name.
 - No external database server — SQLite is embedded and created on first run; Qdrant's data is a local Docker bind mount, not a separate service to provision.
@@ -462,7 +462,7 @@ AngryFoot is built on the following open-source packages. Versions and licenses 
 | Component | Version | License | Project |
 |---|---|---|---|
 | .NET / ASP.NET Core / Blazor | net11.0 | MIT | <https://github.com/dotnet> |
-| Aspire (AppHost SDK, orchestration) | 17.0.2 | MIT | <https://github.com/microsoft/aspire> |
+| Aspire (Aspire.Hosting.AppHost, Aspire.Hosting.Dotnet) | 17.0.2 | MIT | <https://github.com/microsoft/aspire> |
 | Aspire.Hosting.Qdrant | 17.0.2 | MIT | Aspire container resource that runs Qdrant automatically (`Qdrant:Enabled=false` to disable) |
 | [markitdown](https://github.com/microsoft/markitdown) (`mcp/markitdown` container image) | 1.8.1 | MIT | Converts uploaded PDF/DOCX resumes to Markdown; run as a container and called over MCP, so no parsing library enters the API service (`Markitdown:Enabled=false` to disable) |
 

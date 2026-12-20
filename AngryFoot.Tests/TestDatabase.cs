@@ -18,7 +18,7 @@ internal static class TestDatabase
     public static void UseIsolatedDatabase(IDistributedApplicationTestingBuilder appHost)
     {
         var databasePath = Path.Combine(Path.GetTempPath(), $"angryfoot-test-{Guid.NewGuid():N}.db");
-        var apiService = appHost.Resources.OfType<ProjectResource>()
+        var apiService = appHost.Resources.OfType<IResourceWithEnvironment>()
             .Single(r => string.Equals(r.Name, "apiservice", StringComparison.OrdinalIgnoreCase));
 
         appHost.CreateResourceBuilder(apiService)
