@@ -55,11 +55,19 @@ namespace AngryFoot.ApiService.Data.Migrations
                     b.Property<string>("SourceEmployer")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("Suppressed")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Tags")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Technologies")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserAuthored")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
