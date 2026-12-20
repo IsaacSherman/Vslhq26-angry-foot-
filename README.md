@@ -55,8 +55,8 @@ There is a second entry point for when there is no posting at all: `GenerateGene
 
 ## Tech stack
 
-- **Languages:** C# (.NET 10), Razor
-- **Frameworks/libraries:** ASP.NET Core Minimal APIs, Blazor Server, .NET Aspire 13.4 (orchestration, service discovery, dashboard), Entity Framework Core 10 + SQLite, Microsoft.Extensions.AI (`IChatClient` and `IEmbeddingGenerator` abstractions), Qdrant.Client + Aspire.Hosting.Qdrant/Aspire.Qdrant.Client (optional semantic retrieval), ModelContextProtocol C# SDK (MCP server + client), Serilog (rolling file logs), Markdig (Markdown rendering), Bootstrap 5, markitdown (containerized PDF/DOCX-to-Markdown conversion). Tests: xUnit v3, Moq, AwesomeAssertions, Aspire.Hosting.Testing.
+- **Languages:** C# (.NET 11), Razor
+- **Frameworks/libraries:** ASP.NET Core Minimal APIs, Blazor Server, .NET Aspire 17.0 (orchestration, service discovery, dashboard), Entity Framework Core 11 + SQLite, Microsoft.Extensions.AI (`IChatClient` and `IEmbeddingGenerator` abstractions), Qdrant.Client + Aspire.Hosting.Qdrant/Aspire.Qdrant.Client (optional semantic retrieval), ModelContextProtocol C# SDK (MCP server + client), Serilog (rolling file logs), Markdig (Markdown rendering), Bootstrap 5, markitdown (containerized PDF/DOCX-to-Markdown conversion). Tests: xUnit v3, Moq, AwesomeAssertions, Aspire.Hosting.Testing.
 - **AI models/services:** Azure OpenAI chat completions (default deployment `gpt-5-mini`) for bullet enrichment, job analysis, evidence review, bullet rewriting, and cover-letter drafting. Optionally, an Azure OpenAI embedding deployment + Qdrant for semantic bullet retrieval. Every AI feature has a deterministic heuristic fallback, so the app remains fully functional with no AI (and no Qdrant) configured.
 - **Hosting:** Local-first. The Aspire AppHost runs both services on Kestrel with dynamically assigned ports, plus Docker-hosted containers it starts and stops automatically: Qdrant for semantic bullet retrieval and markitdown for reading uploaded PDF/DOCX resumes. No cloud deployment required. Data lives in a per-user SQLite database; Qdrant's vector data is bind-mounted to a local folder next to it. Set `Qdrant:Enabled=false` and `Markitdown:Enabled=false` to skip the containers entirely (see Configuration).
 
@@ -64,7 +64,7 @@ There is a second entry point for when there is no posting at all: `GenerateGene
 
 ### Prerequisites
 
-- **.NET 10 SDK** (the repo builds with a 10.0.4xx preview SDK; Aspire 13.4 is pulled in via the AppHost project SDK — no separate workload install needed)
+- **.NET 11 SDK** (the repo builds with the 11.0.1xx SDK; Aspire 17.0 is pulled in via the AppHost project SDK — no separate workload install needed)
 - **Docker** (running). The AppHost automatically starts a Qdrant container (`qdrant/qdrant:latest`) on `dotnet run` for semantic bullet retrieval. It also starts a markitdown container (`mcp/markitdown`) for reading uploaded PDF/DOCX resumes. Without Docker running, set `Qdrant:Enabled=false` and `Markitdown:Enabled=false` (see Configuration) — the app then runs exactly as before, with keyword-overlap ranking and paste-only resume import.
 - **Azure OpenAI resource with a chat deployment** (optional). Without it the app runs entirely on heuristic fallbacks; with it you get full AI enrichment, evidence review, and generation. You will need three values: the resource endpoint URL (`https://<resource>.openai.azure.com`), an API key, and the chat deployment name.
 - No external database server — SQLite is embedded and created on first run; Qdrant's data is a local Docker bind mount, not a separate service to provision.
@@ -461,9 +461,9 @@ AngryFoot is built on the following open-source packages. Versions and licenses 
 
 | Component | Version | License | Project |
 |---|---|---|---|
-| .NET / ASP.NET Core / Blazor | net10.0 | MIT | <https://github.com/dotnet> |
-| Aspire (AppHost SDK, orchestration) | 13.4.6 | MIT | <https://github.com/microsoft/aspire> |
-| Aspire.Hosting.Qdrant | 13.4.6 | MIT | Aspire container resource that runs Qdrant automatically (`Qdrant:Enabled=false` to disable) |
+| .NET / ASP.NET Core / Blazor | net11.0 | MIT | <https://github.com/dotnet> |
+| Aspire (AppHost SDK, orchestration) | 17.0.2 | MIT | <https://github.com/microsoft/aspire> |
+| Aspire.Hosting.Qdrant | 17.0.2 | MIT | Aspire container resource that runs Qdrant automatically (`Qdrant:Enabled=false` to disable) |
 | [markitdown](https://github.com/microsoft/markitdown) (`mcp/markitdown` container image) | 1.8.1 | MIT | Converts uploaded PDF/DOCX resumes to Markdown; run as a container and called over MCP, so no parsing library enters the API service (`Markitdown:Enabled=false` to disable) |
 
 ### Bundled data
@@ -479,53 +479,53 @@ AngryFoot is built on the following open-source packages. Versions and licenses 
 | Package | Version | License | Purpose |
 |---|---|---|---|
 | Azure.AI.OpenAI | 2.1.0 | MIT | Azure OpenAI client for chat completions |
-| Microsoft.AspNetCore.OpenApi | 10.0.8 | MIT | OpenAPI document generation |
-| Microsoft.EntityFrameworkCore.Sqlite | 10.0.8 | MIT | EF Core ORM with SQLite provider |
-| Microsoft.EntityFrameworkCore.Design | 10.0.8 | MIT | EF Core migrations tooling (build-time) |
-| Microsoft.Extensions.AI | 10.8.1 | MIT | Provider-agnostic `IChatClient`/`IEmbeddingGenerator` abstractions |
-| Microsoft.Extensions.AI.OpenAI | 10.8.1 | MIT | OpenAI adapter for Microsoft.Extensions.AI |
+| Microsoft.AspNetCore.OpenApi | 11.0.1 | MIT | OpenAPI document generation |
+| Microsoft.EntityFrameworkCore.Sqlite | 11.0.1 | MIT | EF Core ORM with SQLite provider |
+| Microsoft.EntityFrameworkCore.Design | 11.0.1 | MIT | EF Core migrations tooling (build-time) |
+| Microsoft.Extensions.AI | 11.1.0 | MIT | Provider-agnostic `IChatClient`/`IEmbeddingGenerator` abstractions |
+| Microsoft.Extensions.AI.OpenAI | 11.1.0 | MIT | OpenAI adapter for Microsoft.Extensions.AI |
 | Microsoft.Extensions.Configuration.UserSecrets | 10.0.10 | MIT | Local secret storage for AI credentials |
 | Microsoft.Extensions.Logging.Console | 10.0.10 | MIT | Console logging provider |
-| ModelContextProtocol.AspNetCore | 2.0.0 | Apache-2.0 | MCP server over streamable HTTP (`/mcp`) |
-| Qdrant.Client | 1.18.1 | Apache-2.0 | Vector database client for optional semantic bullet retrieval |
-| Aspire.Qdrant.Client | 13.4.6 | MIT | Aspire client integration wiring `QdrantClient` via service discovery |
-| Serilog.Extensions.Logging | 10.0.0 | Apache-2.0 | Serilog bridge for Microsoft.Extensions.Logging |
-| Serilog.Sinks.File | 7.0.0 | Apache-2.0 | Rolling file logging to `./Logs/` |
+| ModelContextProtocol.AspNetCore | 2.5.0 | Apache-2.0 | MCP server over streamable HTTP (`/mcp`) |
+| Qdrant.Client | 1.20.1 | Apache-2.0 | Vector database client for optional semantic bullet retrieval |
+| Aspire.Qdrant.Client | 17.0.2 | MIT | Aspire client integration wiring `QdrantClient` via service discovery |
+| Serilog.Extensions.Logging | 11.0.1 | Apache-2.0 | Serilog bridge for Microsoft.Extensions.Logging |
+| Serilog.Sinks.File | 8.0.0 | Apache-2.0 | Rolling file logging to `./Logs/` |
 
 ### Web Frontend (`AngryFoot.Web`)
 
 | Package | Version | License | Purpose |
 |---|---|---|---|
-| Markdig | 1.3.2 | BSD-2-Clause | Markdown-to-HTML rendering for resume/cover letter preview |
-| Serilog.Extensions.Logging | 10.0.0 | Apache-2.0 | Serilog bridge for Microsoft.Extensions.Logging |
-| Serilog.Sinks.File | 7.0.0 | Apache-2.0 | Rolling file logging to `./Logs/` |
+| Markdig | 1.8.0 | BSD-2-Clause | Markdown-to-HTML rendering for resume/cover letter preview |
+| Serilog.Extensions.Logging | 11.0.1 | Apache-2.0 | Serilog bridge for Microsoft.Extensions.Logging |
+| Serilog.Sinks.File | 8.0.0 | Apache-2.0 | Rolling file logging to `./Logs/` |
 | Bootstrap (vendored in `wwwroot/lib`) | 5.3.3 | MIT | CSS framework for the Blazor UI |
 
 ### Service Defaults (`AngryFoot.ServiceDefaults`)
 
 | Package | Version | License | Purpose |
 |---|---|---|---|
-| Microsoft.Extensions.Http.Resilience | 10.6.0 | MIT | Standard HTTP retry/timeout/circuit-breaker policies |
-| Microsoft.Extensions.ServiceDiscovery | 10.6.0 | MIT | Aspire service discovery (`https+http://apiservice`) |
-| OpenTelemetry.Exporter.OpenTelemetryProtocol | 1.15.3 | Apache-2.0 | OTLP telemetry exporter |
-| OpenTelemetry.Extensions.Hosting | 1.15.3 | Apache-2.0 | OpenTelemetry host integration |
-| OpenTelemetry.Instrumentation.AspNetCore | 1.15.2 | Apache-2.0 | ASP.NET Core tracing/metrics |
-| OpenTelemetry.Instrumentation.Http | 1.15.1 | Apache-2.0 | HttpClient tracing/metrics |
-| OpenTelemetry.Instrumentation.Runtime | 1.15.1 | Apache-2.0 | .NET runtime metrics |
+| Microsoft.Extensions.Http.Resilience | 11.1.0 | MIT | Standard HTTP retry/timeout/circuit-breaker policies |
+| Microsoft.Extensions.ServiceDiscovery | 11.1.0 | MIT | Aspire service discovery (`https+http://apiservice`) |
+| OpenTelemetry.Exporter.OpenTelemetryProtocol | 1.22.0 | Apache-2.0 | OTLP telemetry exporter |
+| OpenTelemetry.Extensions.Hosting | 1.22.0 | Apache-2.0 | OpenTelemetry host integration |
+| OpenTelemetry.Instrumentation.AspNetCore | 1.22.0 | Apache-2.0 | ASP.NET Core tracing/metrics |
+| OpenTelemetry.Instrumentation.Http | 1.22.0 | Apache-2.0 | HttpClient tracing/metrics |
+| OpenTelemetry.Instrumentation.Runtime | 1.22.0 | Apache-2.0 | .NET runtime metrics |
 
 ### Tests (`AngryFoot.Tests`)
 
 | Package | Version | License | Purpose |
 |---|---|---|---|
-| Aspire.Hosting.Testing | 13.4.6 | MIT | Integration testing against the full AppHost |
-| AwesomeAssertions | 9.5.0 | Apache-2.0 | Fluent assertion library |
-| coverlet.collector | 6.0.2 | MIT | Code coverage collection |
-| Microsoft.Extensions.AI | 10.8.1 | MIT | `IChatClient` abstractions for test fakes |
-| Microsoft.NET.Test.Sdk | 17.14.1 | MIT | .NET test platform |
-| ModelContextProtocol | 2.0.0 | Apache-2.0 | MCP client for end-to-end `/mcp` tests |
-| Moq | 4.20.72 | BSD-3-Clause | Mocking framework |
-| xunit.v3 | 3.0.1 | Apache-2.0 | Test framework |
-| xunit.runner.visualstudio | 3.1.4 | Apache-2.0 | Visual Studio / `dotnet test` runner |
+| Aspire.Hosting.Testing | 17.0.2 | MIT | Integration testing against the full AppHost |
+| AwesomeAssertions | 9.6.0 | Apache-2.0 | Fluent assertion library |
+| coverlet.collector | 10.1.1 | MIT | Code coverage collection |
+| Microsoft.Extensions.AI | 11.1.0 | MIT | `IChatClient` abstractions for test fakes |
+| Microsoft.NET.Test.Sdk | 18.13.0 | MIT | .NET test platform |
+| ModelContextProtocol | 2.5.0 | Apache-2.0 | MCP client for end-to-end `/mcp` tests |
+| Moq | 4.21.0 | BSD-3-Clause | Mocking framework |
+| xunit.v3 | 4.0.4 | Apache-2.0 | Test framework |
+| xunit.runner.visualstudio | 4.0.2 | Apache-2.0 | Visual Studio / `dotnet test` runner |
 
 ### Notable transitive components
 

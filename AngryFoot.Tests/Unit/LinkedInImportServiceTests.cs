@@ -3,6 +3,7 @@ using System.Text;
 using AngryFoot.ApiService.Application.Profile;
 using AngryFoot.Contracts;
 using AwesomeAssertions;
+using CsvHelper;
 
 namespace AngryFoot.Tests.Unit;
 
@@ -98,6 +99,41 @@ public class LinkedInImportServiceTests : IDisposable
         var act = () => sut.ImportAsync(zip, CancellationToken.None);
 
         await act.Should().ThrowAsync<InvalidLinkedInExportException>();
+    }
+
+    [Fact]
+    public async Task ImportAsync_WhenAColumnIsMissingFromTheHeader_StillImportsTheOthers()
+    {
+        var sut = CreateSut();
+        using var zip = BuildZip(("Positions.csv", "Company Name,Title\nAcme Corp,Senior Engineer\n"));
+
+        var result = await sut.ImportAsync(zip, CancellationToken.None);
+
+        var position = result.Profile.WorkHistory.Should().ContainSingle().Which;
+        position.Employer.Should().Be("Acme Corp");
+        position.Location.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ImportAsync_WhenFreeTextIsFullOfSemicolons_StillSplitsColumnsOnCommas()
+    {
+        var sut = CreateSut();
+        using var zip = BuildZip(("Profile.csv", "First Name,Last Name,Summary;;;\nAda,Lovelace,C#; SQL; Azure; Go\n"));
+
+        var result = await sut.ImportAsync(zip, CancellationToken.None);
+
+        result.Profile.Name.Should().Be("Ada Lovelace");
+    }
+
+    [Fact]
+    public async Task ImportAsync_WithAnUnclosedQuote_ThrowsRatherThanLosingTheRowsAfterIt()
+    {
+        var sut = CreateSut();
+        using var zip = BuildZip(("Positions.csv", "Company Name,Title\nAcme Corp,\"Senior Engineer\nBeta Inc,Engineer\n"));
+
+        var act = () => sut.ImportAsync(zip, CancellationToken.None);
+
+        await act.Should().ThrowAsync<CsvFormatException>();
     }
 
     [Fact]

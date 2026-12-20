@@ -1,9 +1,6 @@
-using System.Globalization;
 using System.IO.Compression;
 using AngryFoot.Contracts;
 using CsvHelper;
-using CsvHelper.Configuration;
-using CsvHelper.Configuration.Attributes;
 
 namespace AngryFoot.ApiService.Application.Profile;
 
@@ -29,7 +26,7 @@ public interface ILinkedInProfileImportService
 /// Never writes to the database directly &#8212; <see cref="IProfileService.UpsertAsync"/>
 /// remains the sole persistence path.
 /// </summary>
-public sealed class LinkedInImportService(IProfileService profileService) : ILinkedInProfileImportService
+public sealed partial class LinkedInImportService(IProfileService profileService) : ILinkedInProfileImportService
 {
     private const string PositionsFileName = "Positions.csv";
     private const string EducationFileName = "Education.csv";
@@ -42,6 +39,14 @@ public sealed class LinkedInImportService(IProfileService profileService) : ILin
     [
         "Profile.csv", "Email Addresses.csv", PositionsFileName, EducationFileName, CertificationsFileName
     ];
+
+    // Both defaults would corrupt an import silently: separator detection can be fooled by
+    // punctuation in free text, and recovering from an unclosed quote swallows the rows after it.
+    private static readonly CsvReaderOptions ReaderOptions = new()
+    {
+        Separator = ',',
+        MalformedData = CsvMalformedDataHandling.Throw
+    };
 
     public async Task<LinkedInImportResultDto> ImportAsync(Stream zipStream, CancellationToken cancellationToken)
     {
@@ -182,78 +187,78 @@ public sealed class LinkedInImportService(IProfileService profileService) : ILin
         }
 
         using var stream = entry.Open();
-        using var reader = new StreamReader(stream);
-        // LinkedIn's headers drift slightly across export versions/locales, so missing
-        // columns and unexpected extra columns must not fail the whole import.
-        using var csv = new CsvReader(reader, new CsvConfiguration(CultureInfo.InvariantCulture)
-        {
-            MissingFieldFound = null,
-            HeaderValidated = null
-        });
+        using var csv = CsvReader.Create(stream, ReaderOptions);
 
         return csv.GetRecords<T>().ToList();
     }
 
-    private sealed class ProfileRow
+    // LinkedIn's headers drift slightly across export versions/locales, so every column is
+    // optional: a missing one must not fail the whole import.
+    [CsvRecord]
+    internal sealed partial class ProfileRow
     {
-        [Name("First Name")]
+        [CsvColumn("First Name", Optional = true)]
         public string? FirstName { get; set; }
 
-        [Name("Last Name")]
+        [CsvColumn("Last Name", Optional = true)]
         public string? LastName { get; set; }
 
-        [Name("Summary")]
+        [CsvColumn("Summary", Optional = true)]
         public string? Summary { get; set; }
     }
 
-    private sealed class EmailRow
+    [CsvRecord]
+    internal sealed partial class EmailRow
     {
-        [Name("Email Address")]
+        [CsvColumn("Email Address", Optional = true)]
         public string? EmailAddress { get; set; }
     }
 
-    private sealed class PositionRow
+    [CsvRecord]
+    internal sealed partial class PositionRow
     {
-        [Name("Company Name")]
+        [CsvColumn("Company Name", Optional = true)]
         public string? CompanyName { get; set; }
 
-        [Name("Title")]
+        [CsvColumn("Title", Optional = true)]
         public string? Title { get; set; }
 
-        [Name("Location")]
+        [CsvColumn("Location", Optional = true)]
         public string? Location { get; set; }
 
-        [Name("Started On")]
+        [CsvColumn("Started On", Optional = true)]
         public string? StartedOn { get; set; }
 
-        [Name("Finished On")]
+        [CsvColumn("Finished On", Optional = true)]
         public string? FinishedOn { get; set; }
     }
 
-    private sealed class EducationRow
+    [CsvRecord]
+    internal sealed partial class EducationRow
     {
-        [Name("School Name")]
+        [CsvColumn("School Name", Optional = true)]
         public string? SchoolName { get; set; }
 
-        [Name("Degree Name")]
+        [CsvColumn("Degree Name", Optional = true)]
         public string? DegreeName { get; set; }
 
-        [Name("Field Of Study")]
+        [CsvColumn("Field Of Study", Optional = true)]
         public string? FieldOfStudy { get; set; }
 
-        [Name("End Date")]
+        [CsvColumn("End Date", Optional = true)]
         public string? EndDate { get; set; }
     }
 
-    private sealed class CertificationRow
+    [CsvRecord]
+    internal sealed partial class CertificationRow
     {
-        [Name("Name")]
+        [CsvColumn("Name", Optional = true)]
         public string? Name { get; set; }
 
-        [Name("Authority")]
+        [CsvColumn("Authority", Optional = true)]
         public string? Authority { get; set; }
 
-        [Name("Started On")]
+        [CsvColumn("Started On", Optional = true)]
         public string? StartedOn { get; set; }
     }
 }
